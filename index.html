@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Для тебя ❤️</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600&family=Marck+Script&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-deep: #070710;
+      --bg-mid: #140b24;
+      --pink: #ff4d8d;
+      --pink-glow: rgba(255, 77, 141, 0.6);
+      --gold: #ffd166;
+      --gold-glow: rgba(255, 209, 102, 0.5);
+      --lavender: #b388ff;
+      --lavender-glow: rgba(179, 136, 255, 0.4);
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.15);
+      --text: #f0e6ff;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      /* Убрали градиент, чтобы не перекрывать канвасы */
+      background-color: var(--bg-deep);
+      font-family: 'Montserrat', sans-serif;
+      color: var(--text);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Фоновый канвас (звёздная пыль) */
+    #particles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Канвас галактики */
+    #galaxyCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 11;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+    #galaxyCanvas.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      z-index: 10;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    #app .scene {
+      pointer-events: none;
+    }
+    #app .scene.active {
+      pointer-events: auto;
+    }
+
+    .scene {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      transform: scale(0.95);
+      filter: blur(12px);
+      pointer-events: none;
+      transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+                  filter 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+      padding: 20px;
+      text-align: center;
+    }
+
+    .scene.active {
+      opacity: 1;
+      transform: scale(1);
+      filter: blur(0);
+      pointer-events: auto;
+    }
+
+    .scene.exit {
+      opacity: 0;
+      transform: scale(1.08);
+      filter: blur(18px);
+      pointer-events: none;
+    }
+
+    /* ===== СЦЕНЫ ВОПРОСОВ ===== */
+    #scene-question-years, #scene-question-name {
+      gap: 28px; 
+      padding: 0 30px;
+    }
+
+    .question-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(24px, 7vw, 34px);
+      font-weight: 600;
+      line-height: 1.4;
+      background: linear-gradient(135deg, #fff, var(--gold), var(--pink));
+      background-size: 200% 200%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: gradientShift 5s ease infinite;
+      filter: drop-shadow(0 0 20px var(--pink-glow));
+      opacity: 0;
+      animation: fadeUp 1.2s ease 0.3s forwards, gradientShift 5s ease infinite;
+    }
+
+    .question-sub {
+      font-size: 14px;
+      font-weight: 300;
+      color: rgba(240, 230, 255, 0.6);
+      letter-spacing: 0.05em;
+      opacity: 0;
+      animation: fadeUp 1.2s ease 0.7s forwards;
+    }
+
+    .answer-wrapper {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      opacity: 0;
+      animation: fadeUp 1.2s ease 1.1s forwards;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .answer-input {
+      width: 160px; /* Сделали чуть шире для имени */
+      padding: 16px 20px;
+      font-family: 'Playfair Display', serif;
+      font-size: 24px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--gold);
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid rgba(255, 77, 141, 0.4);
+      border-radius: 18px;
+      outline: none;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .answer-input:focus {
+      border-color: var(--pink);
+      box-shadow: 0 0 25px var(--pink-glow);
+    }
+    .answer-input::placeholder {
+      color: rgba(240, 230, 255, 0.25);
+      font-size: 20px;
+    }
+
+    .btn-check {
+      padding: 18px 32px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: #fff;
+      background: linear-gradient(135deg, var(--pink), #c93a6e);
+      border: none;
+      border-radius: 18px;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(255, 77, 141, 0.4);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-check:active { transform: scale(0.96); }
+
+    .question-error {
+      font-size: 13px;
+      color: var(--pink);
+      min-height: 1.2em;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      font-weight: 400;
+    }
+    .question-error.show {
+      opacity: 1;
+      animation: shake 0.4s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes fadeUp {
+      0% { opacity: 0; transform: translateY(25px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    /* ===== СЦЕНА: ГАЛАКТИКА ===== */
+    #scene-galaxy {
+      gap: 20px;
+      justify-content: space-between;
+      padding-top: max(40px, env(safe-area-inset-top));
+      padding-bottom: max(40px, env(safe-area-inset-bottom));
+    }
+
+    .galaxy-title {
+      position: relative;
+      z-index: 12;
+      pointer-events: none;
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(20px, 5.5vw, 28px);
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 0 30px var(--lavender-glow), 0 0 60px var(--pink-glow);
+      opacity: 0;
+      animation: fadeUp 1.2s ease 0.5s forwards;
+      padding: 0 24px;
+      line-height: 1.4;
+    }
+
+    .galaxy-hint {
+      position: relative;
+      z-index: 12;
+      pointer-events: none;
+      font-size: 13px;
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      color: rgba(240, 230, 255, 0.55);
+      opacity: 0;
+      animation: fadeInOut 3s ease-in-out 1.5s infinite, btnFadeIn 1s ease 1.5s forwards;
+      padding: 0 24px;
+      text-align: center;
+    }
+
+    .galaxy-love-note {
+      position: relative;
+      z-index: 12;
+      pointer-events: none;
+      margin-top: -8px;
+      color: rgba(255, 209, 102, .72);
+      font-size: 19px;
+      letter-spacing: .35em;
+      text-shadow: 0 0 18px rgba(255, 77, 141, .75);
+      animation: floatHearts 3.5s ease-in-out infinite;
+    }
+
+    .galaxy-btn {
+      position: relative;
+      z-index: 12;
+      pointer-events: auto;
+      margin-top: auto;
+      padding: 16px 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: #fff;
+      background: linear-gradient(135deg, var(--lavender), var(--pink));
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(179, 136, 255, 0.4);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      display: none;
+      opacity: 0;
+    }
+    .galaxy-btn.ready {
+      display: inline-block;
+      animation: btnFadeIn 0.6s ease forwards;
+    }
+    .galaxy-btn:active { transform: scale(0.96); }
+
+    /* ===== СЦЕНА: ЗАМОК ===== */
+    #scene-lock { gap: 30px; }
+
+    .lock-wrapper {
+      position: relative;
+      width: 180px;
+      height: 180px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .lock-svg {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .lock-svg circle {
+      fill: none;
+      stroke-width: 4;
+      stroke-linecap: round;
+    }
+    .lock-track { stroke: rgba(255, 255, 255, 0.08); }
+    .lock-progress {
+      stroke: url(#lockGradient);
+      stroke-dasharray: 439.8;
+      stroke-dashoffset: 439.8;
+      transition: stroke-dashoffset 0.1s linear;
+      filter: drop-shadow(0 0 6px var(--pink-glow));
+    }
+
+    .lock-heart {
+      font-size: 60px;
+      color: var(--pink);
+      filter: drop-shadow(0 0 20px var(--pink-glow));
+      animation: heartbeat 1.4s ease-in-out infinite;
+      transition: transform 0.2s ease;
+      z-index: 2;
+    }
+    .lock-wrapper.pressing .lock-heart { transform: scale(1.18); }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.2); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.15); }
+      70% { transform: scale(1); }
+    }
+
+    .lock-hint {
+      font-size: 14px;
+      font-weight: 300;
+      letter-spacing: 0.05em;
+      color: rgba(240, 230, 255, 0.7);
+      max-width: 270px;
+      line-height: 1.6;
+      animation: fadeInOut 3s ease-in-out infinite;
+    }
+
+    @keyframes fadeInOut {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    /* ===== СЦЕНА: ГАЛЕРЕЯ ===== */
+    #scene-gallery {
+      justify-content: flex-start;
+      padding-top: max(40px, env(safe-area-inset-top));
+      padding-bottom: max(30px, env(safe-area-inset-bottom));
+      gap: 20px;
+    }
+
+    .photo-step {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      width: 100%;
+      max-width: 380px;
+      perspective: 1000px;
+    }
+    .photo-step.active { display: flex; }
+
+    .photo-card {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      max-height: 52dvh;
+      border-radius: 24px;
+      overflow: hidden;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(255, 77, 141, 0.1);
+      transition: transform 0.15s ease-out, box-shadow 0.3s ease;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .photo-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: filter 1.5s ease, transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .photo-step[data-step="0"] .photo-card {
+      animation: photo1In 1.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes photo1In {
+      0% { opacity: 0; transform: translateY(60px) scale(0.95); filter: blur(15px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+
+    .photo-step[data-step="1"] .photo-card { animation: card2In 1s ease forwards; }
+    .photo-step[data-step="1"] .photo-card img {
+      filter: grayscale(100%) brightness(0.4);
+      animation: photo2Develop 1.8s ease forwards;
+    }
+    @keyframes card2In {
+      0% { opacity: 0; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes photo2Develop {
+      0% { filter: grayscale(100%) brightness(0.4); }
+      100% { filter: grayscale(0%) brightness(1); }
+    }
+
+    .photo-step[data-step="2"] .photo-card {
+      animation: photo3In 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes photo3In {
+      0% { opacity: 0; transform: scale(0.6) rotate(-3deg); filter: blur(8px); }
+      100% { opacity: 1; transform: scale(1) rotate(0); filter: blur(0); }
+    }
+
+    .photo-caption {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 18px;
+      line-height: 1.6;
+      color: var(--gold);
+      text-shadow: 0 0 20px var(--gold-glow);
+      min-height: 3.2em;
+      padding: 0 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .photo-caption .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: var(--pink);
+      margin-left: 2px;
+      vertical-align: middle;
+      animation: blink 0.8s step-end infinite;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    .btn-next {
+      margin-top: auto;
+      padding: 16px 40px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: #fff;
+      background: linear-gradient(135deg, var(--pink), #c93a6e);
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(255, 77, 141, 0.4);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      opacity: 0;
+      animation: btnFadeIn 0.6s ease 1.5s forwards;
+    }
+    .btn-next:active { transform: scale(0.96); }
+    @keyframes btnFadeIn { to { opacity: 1; } }
+
+    /* ===== СЦЕНА: ПРИЗНАНИЕ ===== */
+    #scene-confession {
+      justify-content: flex-end;
+      padding-bottom: max(50px, env(safe-area-inset-bottom));
+      gap: 0;
+    }
+
+    .confession-text {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(19px, 5vw, 26px);
+      font-weight: 400;
+      line-height: 1.75;
+      color: #fff;
+      text-shadow: 0 0 30px var(--pink-glow), 0 0 60px rgba(255, 77, 141, 0.2);
+      max-width: 430px;
+      padding: 0 24px;
+      opacity: 0;
+      transform: translateY(30px);
+      animation: confessionIn 1.8s ease 0.8s forwards;
+    }
+    @keyframes confessionIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .btn-love {
+      margin-top: 32px;
+      padding: 18px 44px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: #fff;
+      background: linear-gradient(135deg, var(--pink), #ff6b9d, var(--pink));
+      background-size: 200% 200%;
+      border: none;
+      border-radius: 60px;
+      cursor: pointer;
+      box-shadow: 0 0 30px var(--pink-glow), 0 10px 40px rgba(255, 77, 141, 0.35);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      opacity: 0;
+      animation: btnFadeIn 0.8s ease 2s forwards, gradientShift 3s ease infinite;
+    }
+    .btn-love:active { transform: scale(0.95); }
+
+    /* ===== СЦЕНА: ФИНАЛ ===== */
+    #scene-final { gap: 24px; padding: 0 30px; }
+
+    .final-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(30px, 9vw, 52px);
+      font-weight: 700;
+      line-height: 1.2;
+      background: linear-gradient(135deg, var(--gold), var(--pink), var(--lavender), var(--gold));
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: gradientShift 4s ease infinite;
+      filter: drop-shadow(0 0 30px var(--gold-glow));
+      opacity: 0;
+      animation: finalIn 1.5s ease 0.5s forwards, gradientShift 4s ease infinite;
+    }
+    @keyframes finalIn { to { opacity: 1; } }
+
+    .final-hearts {
+      font-size: 28px;
+      letter-spacing: 8px;
+      opacity: 0;
+      animation: btnFadeIn 1s ease 1s forwards, floatHearts 3s ease-in-out 1.5s infinite;
+    }
+    @keyframes floatHearts {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .final-sub {
+      font-family: 'Marck Script', cursive;
+      font-size: 20px;
+      font-weight: 400;
+      letter-spacing: 0.05em;
+      color: rgba(240, 230, 255, 0.7);
+      opacity: 0;
+      animation: btnFadeIn 1s ease 1.8s forwards;
+      line-height: 1.5;
+      max-width: 300px;
+    }
+
+    .final-signature {
+      font-family: 'Marck Script', cursive;
+      font-size: 22px;
+      color: var(--gold);
+      text-shadow: 0 0 15px var(--gold-glow);
+      opacity: 0;
+      animation: btnFadeIn 1s ease 2.4s forwards;
+      margin-top: 10px;
+    }
+
+    .flash {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: radial-gradient(circle, #fff, rgba(255, 255, 255, 0.8), transparent 70%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 100;
+      transition: opacity 0.4s ease;
+    }
+    .flash.on { opacity: 1; transition: opacity 0.1s ease; }
+
+    .photo-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(255,77,141,0.15), rgba(179,136,255,0.15));
+      font-size: 48px;
+      color: rgba(255,255,255,0.2);
+    }
+
+    @media (max-height: 700px) {
+      .photo-card { max-height: 42dvh; }
+      .photo-caption { font-size: 16px; }
+      .lock-wrapper { width: 150px; height: 150px; }
+      .lock-heart { font-size: 50px; }
+      .confession-text { font-size: 17px; }
+      .answer-input { padding: 12px 16px; font-size: 20px; }
+      .btn-check { padding: 14px 24px; font-size: 14px; }
+    }
+    @media (min-width: 768px) {
+      .photo-card { max-width: 340px; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="particles"></canvas>
+  <canvas id="galaxyCanvas"></canvas>
+  <div class="flash" id="flash"></div>
+
+  <div id="app">
+    <!-- СЦЕНА 0: ВОПРОС О ГОДАХ -->
+    <section class="scene active" id="scene-question-years">
+      <div class="question-title">Прежде чем я открою тебе кое-что важное...</div>
+      <div class="question-sub">Сколько лет мы вместе?</div>
+      <div class="answer-wrapper">
+        <input type="number" class="answer-input" id="answerInputYears" placeholder="?" inputmode="numeric" autocomplete="off">
+        <button class="btn-check" id="btnCheckYears">Проверить</button>
+      </div>
+      <div class="question-error" id="questionErrorYears"></div>
+    </section>
+
+    <!-- СЦЕНА 0.1: ВОПРОС ОБ ИМЕНИ -->
+    <section class="scene" id="scene-question-name">
+      <div class="question-title">А теперь назови самое красивое имя на свете...</div>
+      <div class="question-sub">Как мы её зовём?</div>
+      <div class="answer-wrapper">
+        <input type="text" class="answer-input" id="answerInputName" placeholder="Имя" autocomplete="off" style="width: 180px; font-size: 20px;">
+        <button class="btn-check" id="btnCheckName">Проверить</button>
+      </div>
+      <div class="question-error" id="questionErrorName"></div>
+    </section>
+
+    <!-- СЦЕНА 1: ГАЛАКТИКА -->
+    <section class="scene" id="scene-galaxy">
+      <div class="galaxy-title">Это маленькая вселенная,<br>в которой есть только мы...</div>
+      <div class="galaxy-hint">↻ Покрути пальцем — и загляни за звёзды</div>
+      <div class="galaxy-love-note" aria-hidden="true">✦　♡　✧</div>
+      <button class="galaxy-btn" id="galaxyNext">Дальше →</button>
+    </section>
+
+    <!-- СЦЕНА 2: ЗАМОК -->
+    <section class="scene" id="scene-lock">
+      <div class="lock-wrapper" id="lockWrapper">
+        <svg class="lock-svg" viewBox="0 0 180 180">
+          <defs>
+            <linearGradient id="lockGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ff4d8d"/>
+              <stop offset="100%" stop-color="#ffd166"/>
+            </linearGradient>
+          </defs>
+          <circle class="lock-track" cx="90" cy="90" r="70"/>
+          <circle class="lock-progress" id="lockProgress" cx="90" cy="90" r="70"/>
+        </svg>
+        <div class="lock-heart">❤</div>
+      </div>
+      <p class="lock-hint">Удерживай пальцем 2 секунды, чтобы открыть...</p>
+    </section>
+
+    <!-- СЦЕНА 3: ГАЛЕРЕЯ -->
+    <section class="scene" id="scene-gallery">
+      <div class="photo-step active" data-step="0">
+        <div class="photo-card" data-tilt>
+          <img id="img1" src="" alt="Фото 1">
+        </div>
+        <div class="photo-caption" id="caption1"></div>
+        <button class="btn-next" data-next="1">Дальше →</button>
+      </div>
+      <div class="photo-step" data-step="1">
+        <div class="photo-card" data-tilt>
+          <img id="img2" src="" alt="Фото 2">
+        </div>
+        <div class="photo-caption" id="caption2"></div>
+        <button class="btn-next" data-next="2">Дальше →</button>
+      </div>
+      <div class="photo-step" data-step="2">
+        <div class="photo-card" data-tilt>
+          <img id="img3" src="" alt="Фото 3">
+        </div>
+        <div class="photo-caption" id="caption3"></div>
+        <button class="btn-next" data-next="confession">Дальше →</button>
+      </div>
+    </section>
+
+    <!-- СЦЕНА 4: ПРИЗНАНИЕ -->
+    <section class="scene" id="scene-confession">
+      <div class="confession-text" id="confessionText"></div>
+      <button class="btn-love" id="btnLove">Я тоже тебя люблю ❤️</button>
+    </section>
+
+    <!-- СЦЕНА 5: ФИНАЛ -->
+    <section class="scene" id="scene-final">
+      <div class="final-title">Навсегда вместе ✨</div>
+      <div class="final-hearts">❤ ❤ ❤</div>
+      <div class="final-sub">Спасибо, что ты есть в моей жизни.<br>Каждый день с тобой — это подарок.</div>
+      <div class="final-signature">Твой навсегда...</div>
+    </section>
+  </div>
+
+  <script>
+    /* ============================================================
+       📸 НАСТРОЙКИ — ВСТАВЬТЕ СВОИ ДАННЫЕ ЗДЕСЬ
+       ============================================================
+       Для GitHub Pages: загрузите фото в папку и укажите путь,
+       например: 'photos/photo1.jpg'
+       Или используйте Base64: 'data:image/jpeg;base64,...'
+       ============================================================ */
+    const PHOTO_1 = 'photos/photo1.jpg';   // ← путь к фото 1
+    const PHOTO_2 = 'photos/photo2.jpg';   // ← путь к фото 2
+    const PHOTO_3 = 'photos/photo3.jpg';   // ← путь к фото 3
+    const ONNA_PHOTO = 'ona.png';          // ← фото на обороте галактики
+
+    const CORRECT_YEARS = 3;               // ← сколько лет вместе
+    // Массив правильных вариантов имени (регистр не важен)
+    const CORRECT_NAMES = ['майа', 'мая', 'майя'];
+
+    // Тексты подписей — искренние, тёплые
+    const CAPTION_1 = 'С этого момента моя жизнь разделилась на «до» и «после». Я ещё не знал, что счастье может быть таким близким.';
+    const CAPTION_2 = 'Твой смех, твой взгляд, твои тёплые руки. Я запомнил этот момент навсегда, потому что рядом со мной было самое дорогое чудо.';
+    const CAPTION_3 = 'Три года — это не просто цифра. Это тысячи улыбок, сотни объятий и бесконечное «я тебя люблю». Спасибо, что выбираешь меня каждый день.';
+
+    const MAIN_CONFESSION = 'Три года назад я и представить не мог, что встречу человека, который станет моим миром. Ты — моя тишина после шумного дня и мой смех по утрам. Ты — та, ради кого я хочу становиться лучше. Я люблю тебя больше, чем можно сказать словами. И это только начало нашей истории.';
+
+    /* ============================================================
+       ФОНОВЫЕ ЧАСТИЦЫ (ambient)
+       ============================================================ */
+    const canvas = document.getElementById('particles');
+    const ctx = canvas.getContext('2d');
+    let W, H, dpr;
+
+    function resizeCanvas() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      resizeGalaxy();
+    });
+
+    const PARTICLE_COUNT = 120;
+    const particles = [];
+    let pointer = { x: -1000, y: -1000, active: false };
+    let trailPoints = [];
+    let mode = 'ambient';
+    let morphProgress = 0;
+
+    class Particle {
+      constructor() { this.reset(); }
+      reset() {
+        this.x = Math.random() * W;
+        this.y = Math.random() * H;
+        this.size = Math.random() * 2.2 + 0.6;
+        this.baseAlpha = Math.random() * 0.5 + 0.2;
+        this.alpha = this.baseAlpha;
+        this.vx = (Math.random() - 0.5) * 0.3;
+        this.vy = (Math.random() - 0.5) * 0.3;
+        const colors = ['#ff4d8d', '#ffd166', '#b388ff', '#ffffff', '#ff9ec6'];
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+        this.tx = 0; this.ty = 0;
+        this.phase = Math.random() * Math.PI * 2;
+        this.exploding = false;
+        this.fvx = 0; this.fvy = 0; this.flife = 0;
+      }
+
+      setHeartTarget(cx, cy, scale, index, total) {
+        const t = (index / total) * Math.PI * 2;
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+        const jitter = (Math.random() - 0.5) * 0.8;
+        this.tx = cx + (hx + jitter) * scale * 0.9;
+        this.ty = cy - (hy + jitter) * scale * 0.9;
+        if (this._morphStartX === undefined) {
+          this._morphStartX = this.x;
+          this._morphStartY = this.y;
+        }
+      }
+
+      update(dt) {
+        if (mode === 'fireworks' && this.exploding) {
+          this.flife -= dt;
+          this.x += this.fvx * dt * 60;
+          this.y += this.fvy * dt * 60;
+          this.fvy += 0.12 * dt * 60;
+          this.fvx *= 0.99;
+          this.alpha = Math.max(0, this.flife);
+          if (this.flife <= 0) {
+            this.exploding = false;
+            this.reset();
+            this.alpha = 0;
+          }
+          return;
+        }
+
+        if (mode === 'morph') {
+          morphProgress = Math.min(1, morphProgress + dt * 0.7);
+          const ease = morphProgress < 0.5
+            ? 2 * morphProgress * morphProgress
+            : 1 - Math.pow(-2 * morphProgress + 2, 2) / 2;
+          const pulse = 1 + Math.sin(Date.now() * 0.0025 + this.phase) * 0.06;
+          const cx = W / 2;
+          const cy = H * 0.36;
+          const scale = Math.min(W, H) / 40 * pulse;
+          this.setHeartTarget(cx, cy, scale, this._heartIndex, PARTICLE_COUNT);
+          this.x = this._morphStartX + (this.tx - this._morphStartX) * ease;
+          this.y = this._morphStartY + (this.ty - this._morphStartY) * ease;
+          this.alpha = this.baseAlpha + Math.sin(Date.now() * 0.003 + this.phase) * 0.15;
+          if (morphProgress >= 1) {
+            this.x += Math.sin(Date.now() * 0.001 + this.phase) * 0.15;
+            this.y += Math.cos(Date.now() * 0.0012 + this.phase) * 0.15;
+          }
+          return;
+        }
+
+        if (pointer.active) {
+          const dx = this.x - pointer.x;
+          const dy = this.y - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          const maxDist = 130;
+          if (dist < maxDist && dist > 0.1) {
+            const force = (1 - dist / maxDist) * 2.2;
+            this.vx += (dx / dist) * force * dt * 60;
+            this.vy += (dy / dist) * force * dt * 60;
+          }
+        }
+
+        this.vx *= 0.98;
+        this.vy *= 0.98;
+        this.vx += (Math.random() - 0.5) * 0.02;
+        this.vy += (Math.random() - 0.5) * 0.02;
+        this.x += this.vx * dt * 60;
+        this.y += this.vy * dt * 60;
+
+        if (this.x < -20) this.x = W + 20;
+        if (this.x > W + 20) this.x = -20;
+        if (this.y < -20) this.y = H + 20;
+        if (this.y > H + 20) this.y = -20;
+
+        this.alpha = this.baseAlpha + Math.sin(Date.now() * 0.002 + this.phase) * 0.12;
+        this.alpha = Math.max(0.05, Math.min(1, this.alpha));
+      }
+
+      draw(ctx) {
+        const a = Math.max(0, Math.min(1, this.alpha));
+        if (a < 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.shadowBlur = this.size * 6;
+        ctx.shadowColor = this.color;
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const p = new Particle();
+      p._heartIndex = i;
+      particles.push(p);
+    }
+
+    let lastTrailTime = 0;
+    function addTrailPoint(x, y) {
+      const now = Date.now();
+      if (now - lastTrailTime < 30) return;
+      lastTrailTime = now;
+      trailPoints.push({ x, y, life: 1 });
+      if (trailPoints.length > 25) trailPoints.shift();
+    }
+
+    const sparks = [];
+    function spawnSpark(x, y) {
+      const sx = x !== undefined ? x : W * 0.5 + (Math.random() - 0.5) * W * 0.8;
+      const sy = y !== undefined ? y : H * 0.5 + (Math.random() - 0.5) * H * 0.6;
+      for (let i = 0; i < 8; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 7 + 2;
+        sparks.push({
+          x: sx, y: sy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          color: ['#ff4d8d', '#ffd166', '#b388ff', '#fff'][Math.floor(Math.random() * 4)],
+          size: Math.random() * 3 + 1
+        });
+      }
+    }
+
+    let lastTime = performance.now();
+    function animateFull(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      ctx.clearRect(0, 0, W, H);
+
+      for (let i = 0; i < trailPoints.length; i++) {
+        const tp = trailPoints[i];
+        tp.life -= dt * 2.5;
+        if (tp.life <= 0) continue;
+        const radius = 18 * tp.life;
+        const grd = ctx.createRadialGradient(tp.x, tp.y, 0, tp.x, tp.y, radius);
+        grd.addColorStop(0, `rgba(255, 77, 141, ${0.35 * tp.life})`);
+        grd.addColorStop(0.5, `rgba(179, 136, 255, ${0.15 * tp.life})`);
+        grd.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(tp.x, tp.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      trailPoints = trailPoints.filter(tp => tp.life > 0);
+
+      for (const p of particles) {
+        p.update(dt);
+        p.draw(ctx);
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vy += 0.08;
+        s.vx *= 0.99;
+        s.life -= dt * 1.2;
+        if (s.life <= 0) { sparks.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = s.life;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = s.color;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+        if (s.size > 2.5) {
+          ctx.font = `${s.size * 2}px serif`;
+          ctx.fillText('❤', s.x - s.size, s.y);
+        }
+        ctx.restore();
+      }
+
+      if (mode === 'fireworks' && Math.random() < 0.25) spawnSpark();
+
+      requestAnimationFrame(animateFull);
+    }
+    lastTime = performance.now();
+    requestAnimationFrame(animateFull);
+
+    /* ============================================================
+       ГАЛАКТИКА (3D-частицы, вращаемые пальцем)
+       ============================================================ */
+    const gCanvas = document.getElementById('galaxyCanvas');
+    const gCtx = gCanvas.getContext('2d');
+    let GW, GH, gDpr;
+
+    function resizeGalaxy() {
+      gDpr = Math.min(window.devicePixelRatio || 1, 2);
+      GW = window.innerWidth;
+      GH = window.innerHeight;
+      gCanvas.width = GW * gDpr;
+      gCanvas.height = GH * gDpr;
+      gCanvas.style.width = GW + 'px';
+      gCanvas.style.height = GH + 'px';
+      gCtx.setTransform(gDpr, 0, 0, gDpr, 0, 0);
+    }
+    resizeGalaxy();
+
+    const GALAXY_POINTS = 1800; // Увеличили количество звезд
+    const galaxyPoints = [];
+    const GALAXY_RADIUS = 1.6;
+
+    let rotX = 0.35;
+    let rotY = 0;
+    let targetRotX = 0.35;
+    let targetRotY = 0;
+    let isDragging = false;
+    let dragLastX = 0, dragLastY = 0;
+    let autoRotate = false;
+    let galaxyActive = false;
+    let galaxyLocked = false;
+
+    const onaImg = new Image();
+    let onaLoaded = false;
+    onaImg.onload = () => { onaLoaded = true; };
+    onaImg.onerror = () => { onaLoaded = false; };
+    onaImg.src = ONNA_PHOTO;
+
+    (function generateGalaxy() {
+      const arms = 3;
+      const armSpread = 0.35;
+      const coreCount = 250;
+
+      for (let i = 0; i < coreCount; i++) {
+        const r = Math.pow(Math.random(), 2) * 0.35;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        galaxyPoints.push({
+          x: r * Math.sin(phi) * Math.cos(theta),
+          y: r * Math.sin(phi) * Math.sin(theta) * 0.6,
+          z: r * Math.cos(phi),
+          color: Math.random() < 0.5 ? '#ffd166' : '#fff2c0',
+          size: Math.random() * 1.6 + 0.8,
+          twinkle: Math.random() * Math.PI * 2
+        });
+      }
+
+      const armCount = GALAXY_POINTS - coreCount;
+      for (let i = 0; i < armCount; i++) {
+        const arm = i % arms;
+        const t = Math.pow(Math.random(), 0.6);
+        const r = 0.25 + t * GALAXY_RADIUS;
+        const angle = t * 4.2 + (arm / arms) * Math.PI * 2 + (Math.random() - 0.5) * armSpread;
+        const spread = (Math.random() - 0.5) * 0.25 * t;
+        const cosA = Math.cos(angle), sinA = Math.sin(angle);
+        const z = (Math.random() - 0.5) * 0.12 * (1 - t * 0.5) + spread * 0.3;
+        const x = cosA * r + (Math.random() - 0.5) * 0.06;
+        const y = sinA * r * 0.85 + (Math.random() - 0.5) * 0.06;
+
+        let color;
+        const colorRoll = Math.random();
+        if (t < 0.35) {
+          color = colorRoll < 0.5 ? '#ffd166' : (colorRoll < 0.8 ? '#ff4d8d' : '#fff2c0');
+        } else if (t < 0.7) {
+          color = colorRoll < 0.4 ? '#b388ff' : (colorRoll < 0.75 ? '#ff9ec6' : '#ffd166');
+        } else {
+          color = colorRoll < 0.5 ? '#7a7aff' : (colorRoll < 0.8 ? '#b388ff' : '#ffffff');
+        }
+
+        galaxyPoints.push({
+          x, y, z,
+          color,
+          size: Math.random() * 1.8 + 0.5,
+          twinkle: Math.random() * Math.PI * 2
+        });
+      }
+    })();
+
+    function project(x, y, z, rotX, rotY, scale, cx, cy) {
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      let x1 = x * cosY - z * sinY;
+      let z1 = x * sinY + z * cosY;
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+      let y1 = y * cosX - z1 * sinX;
+      let z2 = y * sinX + z1 * cosX;
+      const perspective = 3.2;
+      const factor = perspective / (perspective + z2);
+      return {
+        sx: cx + x1 * scale * factor,
+        sy: cy + y1 * scale * factor,
+        depth: z2,
+        factor
+      };
+    }
+
+    // Завершаем вращение ровно на 180°: фото оказывается лицом к зрителю,
+    // галактика замирает, а кнопка становится доступной поверх неё.
+    function finishGalaxyAt(angle) {
+      if (galaxyLocked) return;
+      const backAngle = Math.PI + Math.round((angle - Math.PI) / (Math.PI * 2)) * Math.PI * 2;
+      galaxyLocked = true;
+      targetRotY = backAngle;
+      galaxyVelocityX = 0;
+      galaxyVelocityY = 0;
+      autoRotate = false;
+      isDragging = false;
+      activeGalaxyPointer = null;
+      const nextButton = document.getElementById('galaxyNext');
+      nextButton.classList.add('ready');
+      // Прозрачный canvas остаётся видимым, но больше не перехватывает нажатие.
+      gCanvas.style.pointerEvents = 'none';
+    }
+
+    function crossedBackHalf(previousAngle, nextAngle) {
+      if (galaxyLocked || previousAngle === nextAngle) return false;
+      const low = Math.min(previousAngle, nextAngle);
+      const high = Math.max(previousAngle, nextAngle);
+      const first = Math.ceil((low - Math.PI) / (Math.PI * 2));
+      const last = Math.floor((high - Math.PI) / (Math.PI * 2));
+      if (first <= last) {
+        finishGalaxyAt(Math.PI + first * Math.PI * 2);
+        return true;
+      }
+      return false;
+    }
+
+    function drawGalaxy(now) {
+      if (!galaxyActive) {
+        requestAnimationFrame(drawGalaxy);
+        return;
+      }
+      gCtx.clearRect(0, 0, GW, GH);
+
+      const cx = GW / 2;
+      const cy = GH / 2;
+      // Увеличили масштаб и добавили пульсацию
+      const scale = Math.min(GW, GH) * 0.55 * (1 + Math.sin(now * 0.001) * 0.02);
+
+      if (!isDragging && !galaxyLocked) {
+        if (autoRotate) {
+          targetRotY += 0.0018;
+        } else {
+          const previousAngle = targetRotY;
+          targetRotY += galaxyVelocityX;
+          crossedBackHalf(previousAngle, targetRotY);
+          targetRotX += galaxyVelocityY;
+          galaxyVelocityX *= 0.94;
+          galaxyVelocityY *= 0.94;
+          if (Math.abs(galaxyVelocityX) + Math.abs(galaxyVelocityY) < 0.00012) {
+            galaxyVelocityX = 0;
+            galaxyVelocityY = 0;
+            autoRotate = true;
+          }
+        }
+      }
+      rotX += (targetRotX - rotX) * 0.12;
+      rotY += (targetRotY - rotY) * 0.12;
+
+      const projected = [];
+      for (const p of galaxyPoints) {
+        const pr = project(p.x, p.y, p.z, rotX, rotY, scale, cx, cy);
+        projected.push({ ...pr, color: p.color, size: p.size, twinkle: p.twinkle });
+      }
+      projected.sort((a, b) => b.depth - a.depth);
+
+      // cos(rotY) даёт непрерывную оценку того, насколько галактика
+      // развернута обратной стороной к зрителю (без резкого порога).
+      const facingBack = (1 - Math.cos(rotY)) / 2;
+      const backOpacity = Math.max(0, Math.min(1, (facingBack - 0.22) / 0.58));
+      const backSide = backOpacity > 0.02;
+
+      if (backSide && onaLoaded && backOpacity > 0) {
+        const imgSize = Math.min(GW, GH) * 0.48;
+        const imgX = cx - imgSize / 2;
+        const imgY = cy - imgSize / 2;
+        gCtx.save();
+        gCtx.globalAlpha = backOpacity * 0.95;
+
+        const grd = gCtx.createRadialGradient(cx, cy, imgSize * 0.2, cx, cy, imgSize * 0.85);
+        grd.addColorStop(0, 'rgba(255, 77, 141, 0.45)');
+        grd.addColorStop(0.6, 'rgba(179, 136, 255, 0.25)');
+        grd.addColorStop(1, 'rgba(0,0,0,0)');
+        gCtx.fillStyle = grd;
+        gCtx.beginPath();
+        gCtx.arc(cx, cy, imgSize * 0.9, 0, Math.PI * 2);
+        gCtx.fill();
+
+        gCtx.beginPath();
+        gCtx.arc(cx, cy, imgSize / 2, 0, Math.PI * 2);
+        gCtx.closePath();
+        gCtx.clip();
+        gCtx.drawImage(onaImg, imgX, imgY, imgSize, imgSize);
+        gCtx.restore();
+
+        // Маленькие светящиеся сердечки — как спутники вокруг фотографии.
+        gCtx.save();
+        gCtx.globalAlpha = backOpacity * 0.9;
+        gCtx.font = `${Math.max(13, imgSize * 0.055)}px serif`;
+        gCtx.textAlign = 'center';
+        gCtx.shadowBlur = 16;
+        gCtx.shadowColor = '#ff4d8d';
+        for (let i = 0; i < 3; i++) {
+          const a = now * 0.00045 + i * (Math.PI * 2 / 3);
+          const orbit = imgSize * 0.36;
+          gCtx.fillStyle = i % 2 ? '#ffd166' : '#ff9ec6';
+          gCtx.fillText('♥', cx + Math.cos(a) * orbit, cy + Math.sin(a) * orbit);
+        }
+        gCtx.restore();
+
+        gCtx.save();
+        gCtx.globalAlpha = backOpacity;
+        gCtx.strokeStyle = 'rgba(255, 209, 102, 0.8)';
+        gCtx.lineWidth = 2;
+        gCtx.shadowBlur = 35;
+        gCtx.shadowColor = 'rgba(255, 77, 141, 0.9)';
+        gCtx.beginPath();
+        gCtx.arc(cx, cy, imgSize / 2, 0, Math.PI * 2);
+        gCtx.stroke();
+        gCtx.restore();
+      }
+
+      for (const p of projected) {
+        // Сделали звезды заметнее
+        const alphaBase = 0.75 + 0.25 * Math.sin(now * 0.003 + p.twinkle);
+        const backFade = backSide ? (1 - backOpacity * 0.94) : 1;
+        const alpha = Math.max(0, Math.min(1, alphaBase * p.factor * backFade));
+        if (alpha < 0.02) continue;
+        const size = p.size * p.factor * (1.1 + 0.3 * Math.sin(now * 0.002 + p.twinkle));
+
+        gCtx.save();
+        gCtx.globalAlpha = alpha;
+        // Усилили свечение
+        gCtx.shadowBlur = size * 8;
+        gCtx.shadowColor = p.color;
+        gCtx.fillStyle = p.color;
+        gCtx.beginPath();
+        gCtx.arc(p.sx, p.sy, Math.max(0.3, size), 0, Math.PI * 2);
+        gCtx.fill();
+        gCtx.restore();
+      }
+
+      const coreGrd = gCtx.createRadialGradient(cx, cy, 0, cx, cy, scale * 0.5);
+      coreGrd.addColorStop(0, `rgba(255, 240, 200, ${0.45 * (backSide ? 0.3 : 1)})`);
+      coreGrd.addColorStop(0.4, `rgba(255, 209, 102, ${0.25 * (backSide ? 0.2 : 1)})`);
+      coreGrd.addColorStop(1, 'rgba(0,0,0,0)');
+      gCtx.fillStyle = coreGrd;
+      gCtx.beginPath();
+      gCtx.arc(cx, cy, scale * 0.6, 0, Math.PI * 2);
+      gCtx.fill();
+
+      requestAnimationFrame(drawGalaxy);
+    }
+
+    requestAnimationFrame(drawGalaxy);
+
+    // Управление галактикой через Pointer Events: работает мышью и одним/несколькими
+    // типами сенсорных экранов без дублирования touch + mouse событий.
+    let activeGalaxyPointer = null;
+    let galaxyVelocityX = 0;
+    let galaxyVelocityY = 0;
+
+    function galaxyStart(e) {
+      if (!galaxyActive || galaxyLocked || e.target.closest('#galaxyNext')) return;
+      e.preventDefault();
+      if (activeGalaxyPointer !== null) return;
+      activeGalaxyPointer = e.pointerId;
+      isDragging = true;
+      autoRotate = false;
+      dragLastX = e.clientX;
+      dragLastY = e.clientY;
+      galaxyVelocityX = 0;
+      galaxyVelocityY = 0;
+      if (gCanvas.setPointerCapture) {
+        try { gCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    }
+
+    function galaxyMove(e) {
+      if (!isDragging || !galaxyActive || e.pointerId !== activeGalaxyPointer) return;
+      e.preventDefault();
+      const dx = e.clientX - dragLastX;
+      const dy = e.clientY - dragLastY;
+      dragLastX = e.clientX;
+      dragLastY = e.clientY;
+      // Направление движения пальца напрямую соответствует повороту объекта.
+      const moveX = dx * 0.009;
+      const moveY = dy * 0.007;
+      const previousAngle = targetRotY;
+      targetRotY += moveX;
+      crossedBackHalf(previousAngle, targetRotY);
+      if (galaxyLocked) return;
+      targetRotX += moveY;
+      targetRotX = Math.max(-1.48, Math.min(1.48, targetRotX));
+      galaxyVelocityX = moveX;
+      galaxyVelocityY = moveY;
+    }
+
+    function galaxyEnd(e) {
+      if (activeGalaxyPointer === null) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== activeGalaxyPointer) return;
+      activeGalaxyPointer = null;
+      isDragging = false;
+      // Небольшая инерция после отпускания пальца.
+      autoRotate = false;
+    }
+
+    gCanvas.style.touchAction = 'none';
+    gCanvas.addEventListener('pointerdown', galaxyStart, { passive: false });
+    gCanvas.addEventListener('pointermove', galaxyMove, { passive: false });
+    gCanvas.addEventListener('pointerup', galaxyEnd);
+    gCanvas.addEventListener('pointercancel', galaxyEnd);
+    gCanvas.addEventListener('lostpointercapture', galaxyEnd);
+    window.addEventListener('blur', () => {
+      activeGalaxyPointer = null;
+      isDragging = false;
+    });
+
+    /* ============================================================
+       УПРАВЛЕНИЕ УКАЗАТЕЛЕМ (фон)
+       ============================================================ */
+    function updatePointer(e) {
+      if (e.touches && e.touches.length > 0) {
+        pointer.x = e.touches[0].clientX;
+        pointer.y = e.touches[0].clientY;
+      } else {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+      }
+      pointer.active = true;
+      addTrailPoint(pointer.x, pointer.y);
+    }
+
+    window.addEventListener('mousemove', updatePointer);
+    window.addEventListener('touchmove', (e) => {
+      if (e.target.closest('.answer-input') || e.target.closest('.photo-card')) return;
+      if (galaxyActive && (e.target === gCanvas || gCanvas.contains(e.target))) return;
+      e.preventDefault();
+      updatePointer(e);
+    }, { passive: false });
+
+    window.addEventListener('mouseleave', () => { pointer.active = false; });
+    window.addEventListener('touchend', () => { pointer.active = false; });
+    window.addEventListener('touchcancel', () => { pointer.active = false; });
+    window.addEventListener('mousedown', updatePointer);
+    window.addEventListener('touchstart', updatePointer, { passive: true });
+
+    window.addEventListener('touchstart', (e) => {
+      if (mode === 'fireworks') {
+        spawnSpark(e.touches[0].clientX, e.touches[0].clientY);
+        flashScreen(0.3);
+      }
+    }, { passive: true });
+    window.addEventListener('mousedown', (e) => {
+      if (mode === 'fireworks') {
+        spawnSpark(e.clientX, e.clientY);
+        flashScreen(0.3);
+      }
+    });
+
+    /* ============================================================
+       СЦЕНА 0: ВОПРОС О ГОДАХ
+       ============================================================ */
+    const answerInputYears = document.getElementById('answerInputYears');
+    const btnCheckYears = document.getElementById('btnCheckYears');
+    const questionErrorYears = document.getElementById('questionErrorYears');
+
+    function checkAnswerYears() {
+      const val = parseInt(answerInputYears.value, 10);
+      if (val === CORRECT_YEARS) {
+        questionErrorYears.classList.remove('show');
+        answerInputYears.style.borderColor = '#4dff88';
+        answerInputYears.style.boxShadow = '0 0 25px rgba(77, 255, 136, 0.5)';
+        flashScreen(0.4);
+        setTimeout(() => {
+          goToScene('scene-question-name');
+        }, 700);
+      } else {
+        questionErrorYears.textContent = 'Попробуй ещё раз, любимая...';
+        questionErrorYears.classList.remove('show');
+        void questionErrorYears.offsetWidth;
+        questionErrorYears.classList.add('show');
+        answerInputYears.style.borderColor = '#ff4d8d';
+        answerInputYears.style.boxShadow = '0 0 25px rgba(255, 77, 141, 0.5)';
+        setTimeout(() => {
+          answerInputYears.style.borderColor = '';
+          answerInputYears.style.boxShadow = '';
+        }, 1500);
+        answerInputYears.value = '';
+      }
+    }
+
+    btnCheckYears.addEventListener('click', checkAnswerYears);
+    answerInputYears.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') checkAnswerYears();
+    });
+
+    /* ============================================================
+       СЦЕНА 0.1: ВОПРОС ОБ ИМЕНИ
+       ============================================================ */
+    const answerInputName = document.getElementById('answerInputName');
+    const btnCheckName = document.getElementById('btnCheckName');
+    const questionErrorName = document.getElementById('questionErrorName');
+
+    function checkAnswerName() {
+      const val = answerInputName.value.trim().toLowerCase();
+      // Проверяем, есть ли введенный текст в массиве правильных вариантов
+      if (CORRECT_NAMES.includes(val)) {
+        questionErrorName.classList.remove('show');
+        answerInputName.style.borderColor = '#4dff88';
+        answerInputName.style.boxShadow = '0 0 25px rgba(77, 255, 136, 0.5)';
+        flashScreen(0.6);
+        setTimeout(() => {
+          goToScene('scene-galaxy');
+          // Активируем галактику
+          setTimeout(() => {
+            galaxyActive = true;
+            galaxyLocked = false;
+            document.getElementById('galaxyNext').classList.remove('ready');
+            gCanvas.style.pointerEvents = 'auto';
+            gCanvas.classList.add('active');
+            targetRotY = 0.5; // лёгкий старт; нужно вручную довернуть до 180°
+            rotY = targetRotY;
+            autoRotate = false;
+          }, 100);
+        }, 700);
+      } else {
+        questionErrorName.textContent = 'Ну как же так? Вспоминай...';
+        questionErrorName.classList.remove('show');
+        void questionErrorName.offsetWidth;
+        questionErrorName.classList.add('show');
+        answerInputName.style.borderColor = '#ff4d8d';
+        answerInputName.style.boxShadow = '0 0 25px rgba(255, 77, 141, 0.5)';
+        setTimeout(() => {
+          answerInputName.style.borderColor = '';
+          answerInputName.style.boxShadow = '';
+        }, 1500);
+        answerInputName.value = '';
+      }
+    }
+
+    btnCheckName.addEventListener('click', checkAnswerName);
+    answerInputName.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') checkAnswerName();
+    });
+
+    /* ============================================================
+       СЦЕНА 1: ГАЛАКТИКА → ЗАМОК
+       ============================================================ */
+    document.getElementById('galaxyNext').addEventListener('click', (e) => {
+      e.stopPropagation();
+      galaxyActive = false;
+      galaxyLocked = true;
+      document.getElementById('galaxyNext').classList.remove('ready');
+      gCanvas.classList.remove('active');
+      setTimeout(() => {
+        goToScene('scene-lock');
+      }, 300);
+    });
+
+    /* ============================================================
+       СЦЕНА 2: ЗАМОК
+       ============================================================ */
+    const lockWrapper = document.getElementById('lockWrapper');
+    const lockProgress = document.getElementById('lockProgress');
+    const CIRCUMFERENCE = 2 * Math.PI * 70;
+    let lockProgressValue = 0;
+    let isPressing = false;
+    let pressStartTime = 0;
+    let pressInterval = null;
+    const PRESS_DURATION = 2000;
+    let lockCompleted = false;
+
+    function setLockProgress(value) {
+      lockProgressValue = Math.max(0, Math.min(1, value));
+      lockProgress.style.strokeDashoffset = CIRCUMFERENCE * (1 - lockProgressValue);
+    }
+
+    function startPress(e) {
+      if (lockCompleted) return;
+      e.preventDefault();
+      if (isPressing) return;
+      isPressing = true;
+      pressStartTime = Date.now();
+      lockWrapper.classList.add('pressing');
+
+      particles.forEach(p => {
+        const dx = W / 2 - p.x;
+        const dy = H / 2 - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 0.1) {
+          p.vx += (dx / dist) * 1.5;
+          p.vy += (dy / dist) * 1.5;
+        }
+      });
+
+      pressInterval = setInterval(() => {
+        if (!isPressing) return;
+        const elapsed = Date.now() - pressStartTime;
+        const progress = Math.min(1, elapsed / PRESS_DURATION);
+        setLockProgress(progress);
+        particles.forEach(p => {
+          const dx = W / 2 - p.x;
+          const dy = H / 2 - p.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.1) {
+            p.vx += (dx / dist) * 0.3;
+            p.vy += (dy / dist) * 0.3;
+          }
+        });
+        if (progress >= 1) completeLock();
+      }, 16);
+    }
+
+    function endPress() {
+      if (!isPressing) return;
+      isPressing = false;
+      lockWrapper.classList.remove('pressing');
+      clearInterval(pressInterval);
+      if (!lockCompleted) {
+        const resetInterval = setInterval(() => {
+          lockProgressValue -= 0.03;
+          if (lockProgressValue <= 0) {
+            lockProgressValue = 0;
+            clearInterval(resetInterval);
+          }
+          setLockProgress(lockProgressValue);
+        }, 16);
+        particles.forEach(p => { p.vx *= 0.9; p.vy *= 0.9; });
+      }
+    }
+
+    function completeLock() {
+      if (lockCompleted) return;
+      lockCompleted = true;
+      isPressing = false;
+      clearInterval(pressInterval);
+      lockWrapper.classList.remove('pressing');
+      setLockProgress(1);
+      flashScreen(0.8);
+      setTimeout(() => {
+        goToScene('scene-gallery');
+        initGallery();
+      }, 600);
+    }
+
+    lockWrapper.addEventListener('mousedown', startPress);
+    lockWrapper.addEventListener('touchstart', startPress, { passive: false });
+    window.addEventListener('mouseup', endPress);
+    window.addEventListener('touchend', endPress);
+    window.addEventListener('touchcancel', endPress);
+    window.addEventListener('blur', endPress);
+
+    /* ============================================================
+       ПЕРЕКЛЮЧЕНИЕ СЦЕН
+       ============================================================ */
+    const scenes = {
+      'scene-question-years': document.getElementById('scene-question-years'),
+      'scene-question-name': document.getElementById('scene-question-name'),
+      'scene-galaxy': document.getElementById('scene-galaxy'),
+      'scene-lock': document.getElementById('scene-lock'),
+      'scene-gallery': document.getElementById('scene-gallery'),
+      'scene-confession': document.getElementById('scene-confession'),
+      'scene-final': document.getElementById('scene-final')
+    };
+
+    let currentScene = 'scene-question-years';
+
+    function goToScene(id) {
+      if (currentScene === id) return;
+      const oldEl = scenes[currentScene];
+      const newEl = scenes[id];
+      if (oldEl) {
+        oldEl.classList.remove('active');
+        oldEl.classList.add('exit');
+        setTimeout(() => oldEl.classList.remove('exit'), 900);
+      }
+      if (newEl) newEl.classList.add('active');
+      currentScene = id;
+
+      if (id === 'scene-confession') {
+        startMorph();
+        document.getElementById('confessionText').textContent = MAIN_CONFESSION;
+      }
+      if (id === 'scene-final') {
+        mode = 'fireworks';
+        for (let i = 0; i < 5; i++) {
+          setTimeout(() => spawnSpark(), i * 200);
+        }
+      }
+    }
+
+    /* ============================================================
+       СЦЕНА 3: ГАЛЕРЕЯ
+       ============================================================ */
+    function setImageSrc(imgEl, src) {
+      if (src && src.length > 3) {
+        imgEl.style.display = 'block';
+        imgEl.onload = () => {
+          const oldPlaceholder = imgEl.parentElement.querySelector('.photo-placeholder');
+          if (oldPlaceholder) oldPlaceholder.remove();
+        };
+        imgEl.src = src;
+        imgEl.onerror = () => {
+          imgEl.style.display = 'none';
+          const parent = imgEl.parentElement;
+          if (!parent.querySelector('.photo-placeholder')) {
+            const ph = document.createElement('div');
+            ph.className = 'photo-placeholder';
+            ph.textContent = '📷';
+            parent.appendChild(ph);
+          }
+        };
+      } else {
+        imgEl.style.display = 'none';
+        const parent = imgEl.parentElement;
+        if (!parent.querySelector('.photo-placeholder')) {
+          const ph = document.createElement('div');
+          ph.className = 'photo-placeholder';
+          ph.textContent = '📷';
+          parent.appendChild(ph);
+        }
+      }
+    }
+
+    setImageSrc(document.getElementById('img1'), PHOTO_1);
+    setImageSrc(document.getElementById('img2'), PHOTO_2);
+    setImageSrc(document.getElementById('img3'), PHOTO_3);
+
+    function typeWriter(el, text, speed = 50) {
+      el.innerHTML = '';
+      let i = 0;
+      const cursor = document.createElement('span');
+      cursor.className = 'cursor';
+      el.appendChild(cursor);
+      function type() {
+        if (i < text.length) {
+          cursor.before(text.charAt(i));
+          i++;
+          setTimeout(type, speed);
+        } else {
+          setTimeout(() => {
+            if (cursor.parentNode) cursor.remove();
+          }, 1500);
+        }
+      }
+      type();
+    }
+
+    let galleryInitialized = false;
+
+    function initGallery() {
+      if (galleryInitialized) return;
+      galleryInitialized = true;
+      activatePhotoStep(0);
+
+      document.querySelectorAll('.btn-next').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const next = btn.dataset.next;
+          if (next === 'confession') {
+            goToScene('scene-confession');
+          } else {
+            activatePhotoStep(parseInt(next));
+          }
+        });
+      });
+    }
+
+    function activatePhotoStep(step) {
+      document.querySelectorAll('.photo-step').forEach(el => el.classList.remove('active'));
+      const target = document.querySelector(`.photo-step[data-step="${step}"]`);
+      if (target) {
+        target.classList.add('active');
+        const card = target.querySelector('.photo-card');
+        const img = target.querySelector('img');
+        if (card) { card.style.animation = 'none'; card.offsetHeight; card.style.animation = ''; }
+        if (img) { img.style.animation = 'none'; img.offsetHeight; img.style.animation = ''; }
+        const captionEl = target.querySelector('.photo-caption');
+        if (step === 0) {
+          captionEl.innerHTML = '';
+          setTimeout(() => typeWriter(captionEl, CAPTION_1, 40), 700);
+        } else if (step === 1) {
+          captionEl.textContent = CAPTION_2;
+        } else if (step === 2) {
+          captionEl.textContent = CAPTION_3;
+        }
+        setupTilt(card);
+      }
+    }
+
+    function setupTilt(card) {
+      if (!card || card.dataset.tiltReady) return;
+      card.dataset.tiltReady = '1';
+      card.addEventListener('mousemove', handleTilt);
+      card.addEventListener('touchmove', handleTilt, { passive: false });
+      card.addEventListener('mouseleave', resetTilt);
+      card.addEventListener('touchend', resetTilt);
+
+      function handleTilt(e) {
+        e.preventDefault();
+        const rect = card.getBoundingClientRect();
+        let clientX, clientY;
+        if (e.touches && e.touches.length > 0) {
+          clientX = e.touches[0].clientX;
+          clientY = e.touches[0].clientY;
+        } else {
+          clientX = e.clientX;
+          clientY = e.clientY;
+        }
+        const x = (clientX - rect.left) / rect.width - 0.5;
+        const y = (clientY - rect.top) / rect.height - 0.5;
+        card.style.transform = `rotateX(${y * -15}deg) rotateY(${x * 15}deg) scale(1.02)`;
+        card.style.boxShadow = `0 25px 70px rgba(0,0,0,0.6), ${x*20}px ${y*20}px 40px rgba(255,77,141,0.15)`;
+      }
+
+      function resetTilt() {
+        card.style.transform = 'rotateX(0) rotateY(0) scale(1)';
+        card.style.boxShadow = '0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(255, 77, 141, 0.1)';
+      }
+    }
+
+    /* ============================================================
+       СЦЕНА 4: МОРФИНГ
+       ============================================================ */
+    function startMorph() {
+      if (mode === 'morph') return;
+      morphProgress = 0;
+      mode = 'morph';
+      particles.forEach(p => {
+        p._morphStartX = p.x;
+        p._morphStartY = p.y;
+      });
+    }
+
+    /* ============================================================
+       СЦЕНА 5: КНОПКА
+       ============================================================ */
+    document.getElementById('btnLove').addEventListener('click', function (e) {
+      e.stopPropagation();
+      this.textContent = 'Навсегда вместе ✨';
+      this.style.background = 'linear-gradient(135deg, #ffd166, #ff4d8d)';
+      this.style.animation = 'none';
+      this.style.opacity = '1';
+      this.style.pointerEvents = 'none';
+      setTimeout(() => {
+        goToScene('scene-final');
+        flashScreen(0.6);
+      }, 400);
+    });
+
+    /* ============================================================
+       ВСПЫШКА
+       ============================================================ */
+    const flashEl = document.getElementById('flash');
+    let flashTimeout = null;
+    function flashScreen(intensity = 0.5) {
+      flashEl.style.transition = 'opacity 0.05s ease';
+      flashEl.style.opacity = intensity;
+      clearTimeout(flashTimeout);
+      flashTimeout = setTimeout(() => {
+        flashEl.style.transition = 'opacity 0.8s ease';
+        flashEl.style.opacity = '0';
+      }, 80);
+    }
+
+    /* ============================================================
+       ЗАЩИТА ОТ ЗУМА
+       ============================================================ */
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) e.preventDefault();
+      lastTouchEnd = now;
+    }, { passive: false });
+
+    document.addEventListener('touchmove', (e) => {
+      if (e.target.closest('.photo-card') || e.target.closest('.answer-input') || e.target === gCanvas) return;
+      e.preventDefault();
+    }, { passive: false });
+
+  </script>
+</body>
+</html>
